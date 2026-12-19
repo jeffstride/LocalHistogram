@@ -10,10 +10,11 @@ matplotlib.use("Agg")  # headless backend; must be set before pyplot is imported
 from flask import Flask, render_template_string, request, send_from_directory, url_for
 
 # CHANGE THIS to the name of the .py file (without the extension) that contains your function.
-from histogram_work import plot_grade_histogram
+from histogram_work import plot_custom_histogram, plot_grade_histogram
 
 BASE_DIR = Path(__file__).resolve().parent
 PLOT_FILENAME = "grade_histogram.png"
+CUSTOM_PLOT_FILENAME = "custom_grade_histogram.png"
 STATE_FILE = BASE_DIR / "last_inputs.json"
 
 app = Flask(__name__)
@@ -63,13 +64,15 @@ RESULT_PAGE = """<!DOCTYPE html>
   <title>Histogram</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; text-align: center; }
-    img { max-width: 100%; height: auto; }
+    img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
     a { display: inline-block; margin-top: 1rem; }
   </style>
 </head>
 <body>
+  <h2>Grade histogram</h2>
   <img src="{{ image_url }}" alt="Grade histogram">
-  <br>
+  <h2>Custom histogram</h2>
+  <img src="{{ custom_image_url }}" alt="Custom grade histogram with equal-width bars">
   <a href="{{ url_for('index') }}">&larr; Back</a>
 </body>
 </html>
@@ -128,6 +131,7 @@ def plot():
         grades = parse_numbers(scores_text, "Scores")
         boundaries = parse_numbers(boundaries_text, "Boundaries")
         plot_grade_histogram(grades, boundaries, str(BASE_DIR / PLOT_FILENAME))
+        plot_custom_histogram(grades, boundaries, str(BASE_DIR / CUSTOM_PLOT_FILENAME))
     except ValueError as e:
         return render_template_string(
             FORM_PAGE, scores=scores_text, boundaries=boundaries_text, error=str(e)
@@ -141,13 +145,24 @@ def plot():
         ), 500
 
     # The timestamp makes the browser fetch the new image instead of showing a cached one.
-    image_url = url_for("plot_image", v=int(time.time() * 1000))
-    return render_template_string(RESULT_PAGE, image_url=image_url)
+    version = int(time.time() * 1000)
+    image_url = url_for("plot_image", v=version)
+    custom_image_url = url_for("custom_plot_image", v=version)
+    return render_template_string(
+        RESULT_PAGE, image_url=image_url, custom_image_url=custom_image_url
+    )
 
 
 @app.route("/plot-image")
 def plot_image():
     response = send_from_directory(BASE_DIR, PLOT_FILENAME)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.route("/custom-plot-image")
+def custom_plot_image():
+    response = send_from_directory(BASE_DIR, CUSTOM_PLOT_FILENAME)
     response.headers["Cache-Control"] = "no-store"
     return response
 
