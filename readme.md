@@ -3,7 +3,7 @@ These instructions are to help you show a local webpage with the ability to disp
 **Steps:**   
 1. Open an Anaconda Terminal window to this directory.  
 2. Type in `python app.py`  
-3. Open `https://127.0.0.1:5001` in a browser  
+3. Open `http://127.0.0.1:5001` in a browser  
 4. To stop, type `Ctrl+C` in the terminal  
 
 **Notes:**  
